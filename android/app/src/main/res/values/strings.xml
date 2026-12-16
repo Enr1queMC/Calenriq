@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Calenriq</string>
+    <string name="title_activity_main">Calenriq</string>
+    <string name="package_name">com.calenriq.app</string>
+    <string name="custom_url_scheme">com.calenriq.app</string>
+</resources>

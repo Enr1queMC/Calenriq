@@ -1,0 +1,17 @@
+# Dependencias y compilación
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Android build y configuración local
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+
+# Firma privada (NO subir a GitHub público)
+android/*.jks
+android/*.keystore
+android/keystore.properties
