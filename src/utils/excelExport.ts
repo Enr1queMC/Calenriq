@@ -2,9 +2,7 @@ import ExcelJS from 'exceljs';
 import type { WorkEntry } from '../types';
 import {
   buildMonthGrid,
-  calculateHours,
   formatDisplayDate,
-  formatTime12h,
   MONTH_NAMES_TITLE,
   WEEKDAY_NAMES_FULL,
 } from './dateTime';
@@ -70,9 +68,6 @@ export async function exportMonthToExcel(
   detailSheet.columns = [
     { header: 'Fecha', key: 'fecha', width: 14 },
     { header: 'Apartamento', key: 'apartamento', width: 16 },
-    { header: 'Hora inicio', key: 'inicio', width: 14 },
-    { header: 'Hora fin', key: 'fin', width: 14 },
-    { header: 'Horas', key: 'horas', width: 10 },
     { header: 'Descripción', key: 'descripcion', width: 28 },
     { header: 'Monto', key: 'monto', width: 14 },
   ];
@@ -90,23 +85,15 @@ export async function exportMonthToExcel(
 
   // Filas de registros
   for (const entry of monthEntries) {
-    const hours = calculateHours(entry.startTime, entry.endTime);
     const row = detailSheet.addRow({
       fecha: formatDisplayDate(entry.date),
       apartamento: entry.apartment,
-      inicio: formatTime12h(entry.startTime),
-      fin: formatTime12h(entry.endTime),
-      horas: hours,
       descripcion: entry.description || '',
       monto: entry.amount,
     });
     row.font = { size: 11 };
     row.alignment = { vertical: 'middle' };
     row.getCell('fecha').alignment = { horizontal: 'center', vertical: 'middle' };
-    row.getCell('inicio').alignment = { horizontal: 'center', vertical: 'middle' };
-    row.getCell('fin').alignment = { horizontal: 'center', vertical: 'middle' };
-    row.getCell('horas').alignment = { horizontal: 'right', vertical: 'middle' };
-    row.getCell('horas').numFmt = '0.##';
     row.getCell('monto').alignment = { horizontal: 'right', vertical: 'middle' };
     row.getCell('monto').numFmt = '"$"#,##0.00';
   }
@@ -119,28 +106,22 @@ export async function exportMonthToExcel(
   const totalRow = detailSheet.getRow(totalRowIndex);
   totalRow.getCell(2).value = 'TOTAL';
   if (monthEntries.length > 0) {
-    totalRow.getCell(5).value = {
-      formula: `SUM(E${firstDataRow}:E${lastDataRow})`,
-    };
-    totalRow.getCell(7).value = {
-      formula: `SUM(G${firstDataRow}:G${lastDataRow})`,
+    totalRow.getCell(4).value = {
+      formula: `SUM(D${firstDataRow}:D${lastDataRow})`,
     };
   } else {
-    totalRow.getCell(5).value = 0;
-    totalRow.getCell(7).value = 0;
+    totalRow.getCell(4).value = 0;
   }
 
   totalRow.font = { bold: true, size: 12 };
   totalRow.height = 24;
-  totalRow.getCell(5).numFmt = '0.##';
-  totalRow.getCell(5).alignment = { horizontal: 'right', vertical: 'middle' };
-  totalRow.getCell(7).numFmt = '"$"#,##0.00';
-  totalRow.getCell(7).alignment = { horizontal: 'right', vertical: 'middle' };
+  totalRow.getCell(4).numFmt = '"$"#,##0.00';
+  totalRow.getCell(4).alignment = { horizontal: 'right', vertical: 'middle' };
 
   // Bordes en toda la tabla
   for (let r = 1; r <= totalRowIndex; r++) {
     const row = detailSheet.getRow(r);
-    for (let c = 1; c <= 7; c++) {
+    for (let c = 1; c <= 4; c++) {
       row.getCell(c).border = {
         top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
         left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
