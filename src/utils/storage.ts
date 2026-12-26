@@ -5,6 +5,7 @@ const ENTRIES_KEY = 'calenriq_entries_v1';
 const APARTMENTS_KEY = 'calenriq_apartments_v1';
 const CLIENTS_KEY = 'calenriq_clients_v1';
 const HISTORY_KEY = 'calenriq_history_v1';
+const ZOOM_KEY = 'calenriq_zoom_v1';
 
 export const DEFAULT_APARTMENTS = ['T2 402', 'T7 402'];
 
@@ -96,6 +97,17 @@ export async function loadHistory(): Promise<SentHistoryItem[]> {
 
 export async function saveHistory(history: SentHistoryItem[]): Promise<void> {
   await setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+export async function loadZoomScale(): Promise<number> {
+  const raw = await getItem(ZOOM_KEY);
+  if (!raw) return 1;
+  const num = Number(raw);
+  return Number.isFinite(num) && num >= 0.85 && num <= 1.6 ? num : 1;
+}
+
+export async function saveZoomScale(scale: number): Promise<void> {
+  await setItem(ZOOM_KEY, String(scale));
 }
 
 export function buildBackupPayload(

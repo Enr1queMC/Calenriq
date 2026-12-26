@@ -7,6 +7,8 @@ import {
   History,
   Plus,
   ShieldCheck,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type {
   ClientGroup,
@@ -28,11 +30,13 @@ import {
   loadClients,
   loadEntries,
   loadHistory,
+  loadZoomScale,
   parseBackupPayload,
   saveApartments,
   saveClients,
   saveEntries,
   saveHistory,
+  saveZoomScale,
 } from './utils/storage';
 import { exportMonthToExcel, type ExportExcelOptions } from './utils/excelExport';
 import { saveAndShareTextFile } from './utils/fileShare';
@@ -69,11 +73,12 @@ export function App() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  // Estado de exportación / toast / actualización
+  // Estado de exportación / toast / actualización / zoom
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [updatingApp, setUpdatingApp] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -84,17 +89,25 @@ export function App() {
 
   useEffect(() => {
     (async () => {
-      const [loadedEntries, loadedApts, loadedClients, loadedHistory] =
-        await Promise.all([
-          loadEntries(),
-          loadApartments(),
-          loadClients(),
-          loadHistory(),
-        ]);
+      const [
+        loadedEntries,
+        loadedApts,
+        loadedClients,
+        loadedHistory,
+        loadedZoom,
+      ] = await Promise.all([
+        loadEntries(),
+        loadApartments(),
+        loadClients(),
+        loadHistory(),
+        loadZoomScale(),
+      ]);
       setEntries(loadedEntries);
       setApartments(loadedApts);
       setClients(loadedClients);
       setHistory(loadedHistory);
+      setZoomScale(loadedZoom);
+      document.documentElement.style.zoom = String(loadedZoom);
       setLoaded(true);
 
       const availableUpdate = await checkForUpdates();
@@ -343,6 +356,27 @@ export function App() {
     showToast('Copia de seguridad restaurada');
   };
 
+  const ZOOM_STEPS = [0.9, 1, 1.15, 1.3, 1.45];
+
+  const handleChangeZoom = async (delta: number) => {
+    const currentIdx = ZOOM_STEPS.reduce((bestIdx, val, idx) =>
+      Math.abs(val - zoomScale) < Math.abs(ZOOM_STEPS[bestIdx] - zoomScale)
+        ? idx
+        : bestIdx,
+    0);
+    const nextIdx = Math.max(0, Math.min(ZOOM_STEPS.length - 1, currentIdx + delta));
+    const nextScale = ZOOM_STEPS[nextIdx];
+    setZoomScale(nextScale);
+    document.documentElement.style.zoom = String(nextScale);
+    await saveZoomScale(nextScale);
+  };
+
+  const handleResetZoom = async () => {
+    setZoomScale(1);
+    document.documentElement.style.zoom = '1';
+    await saveZoomScale(1);
+  };
+
   const isViewingCurrentMonth =
     viewYear === now.getFullYear() && viewMonth === now.getMonth();
 
@@ -398,6 +432,38 @@ export function App() {
             {monthStats.count} {monthStats.count === 1 ? 'trabajo' : 'trabajos'} este mes
           </span>
           <strong>Total: {formatCurrency(monthStats.total)}</strong>
+        </div>
+
+        <div className="zoom-bar" role="group" aria-label="Tamaño de pantalla">
+          <span className="zoom-bar-label">Tamaño:</span>
+          <div className="zoom-bar-controls">
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => handleChangeZoom(-1)}
+              disabled={zoomScale <= 0.9}
+              aria-label="Alejar"
+            >
+              <ZoomOut size={18} />
+            </button>
+            <button
+              type="button"
+              className="zoom-percent-btn"
+              onClick={handleResetZoom}
+              title="Restablecer tamaño normal"
+            >
+              {Math.round(zoomScale * 100)}%
+            </button>
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => handleChangeZoom(1)}
+              disabled={zoomScale >= 1.45}
+              aria-label="Acercar"
+            >
+              <ZoomIn size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="weekday-row" aria-hidden="true">
