@@ -4,10 +4,16 @@ import {
   ChevronRight,
   Download,
   FileSpreadsheet,
+  History,
   Plus,
   ShieldCheck,
 } from 'lucide-react';
-import type { ClientGroup, WorkEntry } from './types';
+import type {
+  ClientGroup,
+  PaymentStatus,
+  SentHistoryItem,
+  WorkEntry,
+} from './types';
 import {
   buildMonthGrid,
   formatCurrency,
@@ -21,10 +27,12 @@ import {
   loadApartments,
   loadClients,
   loadEntries,
+  loadHistory,
   parseBackupPayload,
   saveApartments,
   saveClients,
   saveEntries,
+  saveHistory,
 } from './utils/storage';
 import { exportMonthToExcel, type ExportExcelOptions } from './utils/excelExport';
 import { saveAndShareTextFile } from './utils/fileShare';
@@ -32,6 +40,7 @@ import { DayDetailModal } from './components/DayDetailModal';
 import { WorkFormModal } from './components/WorkFormModal';
 import { BackupModal } from './components/BackupModal';
 import { ExportExcelModal } from './components/ExportExcelModal';
+import { HistoryModal } from './components/HistoryModal';
 import {
   checkForUpdates,
   downloadAndInstallUpdate,
@@ -46,6 +55,7 @@ export function App() {
   const [entries, setEntries] = useState<WorkEntry[]>([]);
   const [apartments, setApartments] = useState<string[]>(DEFAULT_APARTMENTS);
   const [clients, setClients] = useState<ClientGroup[]>([]);
+  const [history, setHistory] = useState<SentHistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   // Modales
@@ -57,6 +67,7 @@ export function App() {
   }>({ open: false, initialDate: getTodayISO(), editingEntry: null });
   const [backupOpen, setBackupOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   // Estado de exportación / toast / actualización
   const [exporting, setExporting] = useState(false);
@@ -73,14 +84,17 @@ export function App() {
 
   useEffect(() => {
     (async () => {
-      const [loadedEntries, loadedApts, loadedClients] = await Promise.all([
-        loadEntries(),
-        loadApartments(),
-        loadClients(),
-      ]);
+      const [loadedEntries, loadedApts, loadedClients, loadedHistory] =
+        await Promise.all([
+          loadEntries(),
+          loadApartments(),
+          loadClients(),
+          loadHistory(),
+        ]);
       setEntries(loadedEntries);
       setApartments(loadedApts);
       setClients(loadedClients);
+      setHistory(loadedHistory);
       setLoaded(true);
 
       const availableUpdate = await checkForUpdates();
@@ -197,14 +211,42 @@ export function App() {
   const handleExportExcel = async (options?: ExportExcelOptions) => {
     setExporting(true);
     try {
-      const fileName = await exportMonthToExcel(
+      const result = await exportMonthToExcel(
         viewYear,
         viewMonth,
         entries,
         options
       );
+
+      // Registrar automáticamente en el historial de envíos
+      const recipientName = options?.clientName
+        ? options.clientName
+        : options?.apartments && options.apartments.length > 0
+        ? `Selección (${options.apartments.join(', ')})`
+        : 'Todo el período';
+
+      const newHistoryItem: SentHistoryItem = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAt: Date.now(),
+        recipientName,
+        startDate: result.startDate,
+        endDate: result.endDate,
+        apartments: result.apartments,
+        apartmentBreakdown: result.apartmentBreakdown,
+        entryCount: result.entryCount,
+        totalAmount: result.totalAmount,
+        paymentStatus: 'pendiente',
+        paidAmount: 0,
+        paidApartments: [],
+        note: '',
+      };
+
+      const updatedHistory = [newHistoryItem, ...history];
+      setHistory(updatedHistory);
+      await saveHistory(updatedHistory);
+
       setExportModalOpen(false);
-      showToast(`Excel listo: ${fileName}`);
+      showToast(`Excel listo: ${result.fileName}`);
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'Error al generar el Excel'
@@ -226,6 +268,15 @@ export function App() {
     showToast(`Cliente "${name}" guardado`);
   };
 
+  const handleUpdateClient = async (id: string, name: string, apts: string[]) => {
+    const updated = clients.map((c) =>
+      c.id === id ? { ...c, name, apartments: apts } : c
+    );
+    setClients(updated);
+    await saveClients(updated);
+    showToast(`Cliente "${name}" actualizado`);
+  };
+
   const handleDeleteClient = async (id: string) => {
     const updated = clients.filter((c) => c.id !== id);
     setClients(updated);
@@ -233,8 +284,38 @@ export function App() {
     showToast('Cliente eliminado');
   };
 
+  const handleUpdateHistoryPayment = async (
+    id: string,
+    status: PaymentStatus,
+    paidAmount: number,
+    paidApartments: string[],
+    note: string
+  ) => {
+    const updated = history.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            paymentStatus: status,
+            paidAmount,
+            paidApartments,
+            note,
+          }
+        : item
+    );
+    setHistory(updated);
+    await saveHistory(updated);
+    showToast('Estado de pago actualizado');
+  };
+
+  const handleDeleteHistoryItem = async (id: string) => {
+    const updated = history.filter((h) => h.id !== id);
+    setHistory(updated);
+    await saveHistory(updated);
+    showToast('Registro eliminado del historial');
+  };
+
   const handleExportBackup = async () => {
-    const payload = buildBackupPayload(entries, apartments, clients);
+    const payload = buildBackupPayload(entries, apartments, clients, history);
     const json = JSON.stringify(payload, null, 2);
     const fileName = `Copia_Calenriq_${todayISO}.json`;
     await saveAndShareTextFile(
@@ -248,13 +329,16 @@ export function App() {
   const handleRestoreBackup = async (jsonText: string) => {
     const parsed = parseBackupPayload(jsonText);
     const restoredClients = parsed.clients ?? [];
+    const restoredHistory = parsed.history ?? [];
     setEntries(parsed.entries);
     setApartments(parsed.apartments);
     setClients(restoredClients);
+    setHistory(restoredHistory);
     await Promise.all([
       saveEntries(parsed.entries),
       saveApartments(parsed.apartments),
       saveClients(restoredClients),
+      saveHistory(restoredHistory),
     ]);
     showToast('Copia de seguridad restaurada');
   };
@@ -381,15 +465,29 @@ export function App() {
           <span>Anotar trabajo de hoy</span>
         </button>
 
-        <div className="secondary-actions-row">
+        <div className="secondary-actions-row three-cols">
           <button
             type="button"
             className="btn-excel"
             onClick={() => setExportModalOpen(true)}
             disabled={exporting}
           >
-            <FileSpreadsheet size={22} />
-            <span>{exporting ? 'Generando...' : 'Exportar a Excel'}</span>
+            <FileSpreadsheet size={20} />
+            <span>{exporting ? 'Generando...' : 'Excel'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-history"
+            onClick={() => setHistoryOpen(true)}
+          >
+            <History size={20} />
+            <span>Historial</span>
+            {history.filter((h) => h.paymentStatus !== 'pagado').length > 0 && (
+              <span className="history-count-badge">
+                {history.filter((h) => h.paymentStatus !== 'pagado').length}
+              </span>
+            )}
           </button>
 
           <button
@@ -397,8 +495,8 @@ export function App() {
             className="btn-backup"
             onClick={() => setBackupOpen(true)}
           >
-            <ShieldCheck size={22} />
-            <span>Copia de seguridad</span>
+            <ShieldCheck size={20} />
+            <span>Respaldo</span>
           </button>
         </div>
       </footer>
@@ -475,8 +573,19 @@ export function App() {
           exporting={exporting}
           onExport={handleExportExcel}
           onSaveClient={handleSaveClient}
+          onUpdateClient={handleUpdateClient}
           onDeleteClient={handleDeleteClient}
           onClose={() => setExportModalOpen(false)}
+        />
+      )}
+
+      {/* Modal de historial y control de pagos */}
+      {historyOpen && (
+        <HistoryModal
+          history={history}
+          onUpdatePayment={handleUpdateHistoryPayment}
+          onDeleteHistoryItem={handleDeleteHistoryItem}
+          onClose={() => setHistoryOpen(false)}
         />
       )}
 

@@ -19,10 +19,34 @@ export interface ClientGroup {
   apartments: string[];
 }
 
+export type PaymentStatus = 'pendiente' | 'parcial' | 'pagado';
+
+export interface ApartmentBreakdown {
+  apartment: string;
+  amount: number;
+}
+
+export interface SentHistoryItem {
+  id: string;
+  sentAt: number;
+  recipientName: string;
+  startDate: string;
+  endDate: string;
+  apartments: string[];
+  apartmentBreakdown: ApartmentBreakdown[];
+  entryCount: number;
+  totalAmount: number;
+  paymentStatus: PaymentStatus;
+  paidAmount: number;
+  paidApartments: string[];
+  note: string;
+}
+
 export interface BackupData {
   version: number;
   exportedAt: string;
   apartments: string[];
   entries: WorkEntry[];
   clients?: ClientGroup[];
+  history?: SentHistoryItem[];
 }

@@ -986,3 +986,314 @@ body,
   gap: 6px;
   cursor: pointer;
 }
+
+/* Botonera inferior de 3 columnas (Excel, Historial, Respaldo) */
+.secondary-actions-row.three-cols {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-history {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 8px 8px;
+  border: 2px solid #d1d5db;
+  background: #ffffff;
+  color: var(--text-main);
+  position: relative;
+}
+
+.history-count-badge {
+  background: var(--today-accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Rango de fechas en Exportar Excel */
+.date-range-box {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-light);
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.date-range-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-reset-range {
+  border: 1.5px solid var(--text-main);
+  background: #ffffff;
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.date-range-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.date-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.date-range-field label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.date-range-field .large-input {
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+
+/* Edición de cliente */
+.client-item-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.client-edit-btn {
+  width: 46px;
+  border-radius: 14px;
+  border: 1.5px solid #d1d5db;
+  background: #ffffff;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.client-edit-panel {
+  background: var(--bg-surface);
+  border: 1.5px solid #d1d5db;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Historial de envíos y pagos */
+.history-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.history-stat-box {
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-stat-box.pending {
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
+  color: var(--danger-red);
+}
+
+.history-stat-box.paid {
+  background: #ecfdf5;
+  border: 1.5px solid #a7f3d0;
+  color: #065f46;
+}
+
+.history-stat-box span {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.history-stat-box strong {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-card {
+  border: 1.5px solid var(--border-light);
+  border-radius: 16px;
+  padding: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.history-recipient {
+  font-size: 19px;
+  color: var(--text-main);
+  display: block;
+}
+
+.history-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.status-badge.pagado {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-badge.parcial {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.pendiente {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.history-apts {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.history-money-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.history-partial-info {
+  color: #92400e;
+  font-size: 15px;
+}
+
+.history-paid-apts {
+  font-size: 14px;
+  font-weight: 700;
+  color: #065f46;
+  background: #ecfdf5;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.payment-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pay-status-btn {
+  flex: 1;
+  min-width: 82px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid #d1d5db;
+  background: #ffffff;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.pay-status-btn.paid.active {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.pay-status-btn.partial.active {
+  background: #b45309;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+.pay-status-btn.pending.active {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.history-del-icon {
+  width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid #fecaca;
+  background: #fef2f2;
+  color: var(--danger-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.partial-editor-box {
+  background: var(--bg-surface);
+  border: 1.5px solid #d1d5db;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}

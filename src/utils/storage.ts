@@ -1,9 +1,10 @@
 import { Preferences } from '@capacitor/preferences';
-import type { BackupData, ClientGroup, WorkEntry } from '../types';
+import type { BackupData, ClientGroup, SentHistoryItem, WorkEntry } from '../types';
 
 const ENTRIES_KEY = 'calenriq_entries_v1';
 const APARTMENTS_KEY = 'calenriq_apartments_v1';
 const CLIENTS_KEY = 'calenriq_clients_v1';
+const HISTORY_KEY = 'calenriq_history_v1';
 
 export const DEFAULT_APARTMENTS = ['T2 402', 'T7 402'];
 
@@ -82,17 +83,34 @@ export async function saveClients(clients: ClientGroup[]): Promise<void> {
   await setItem(CLIENTS_KEY, JSON.stringify(clients));
 }
 
+export async function loadHistory(): Promise<SentHistoryItem[]> {
+  const raw = await getItem(HISTORY_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveHistory(history: SentHistoryItem[]): Promise<void> {
+  await setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
 export function buildBackupPayload(
   entries: WorkEntry[],
   apartments: string[],
-  clients: ClientGroup[] = []
+  clients: ClientGroup[] = [],
+  history: SentHistoryItem[] = []
 ): BackupData {
   return {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     apartments,
     entries,
     clients,
+    history,
   };
 }
 
@@ -113,6 +131,7 @@ export function parseBackupPayload(jsonText: string): BackupData {
   }
 
   const clients = Array.isArray(data.clients) ? data.clients : [];
+  const history = Array.isArray(data.history) ? data.history : [];
 
   return {
     version: data.version ?? 1,
@@ -120,5 +139,6 @@ export function parseBackupPayload(jsonText: string): BackupData {
     apartments: Array.from(aptSet),
     entries: data.entries,
     clients,
+    history,
   };
 }
